@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Are You a Psychopath? – Quiz</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --purple: #534AB7; --purple-light: #EEEDFE; --purple-dark: #3C3489;
+    --teal: #0F6E56; --teal-light: #E1F5EE;
+    --amber: #854F0B; --amber-light: #FAEEDA;
+    --coral: #993C1D; --coral-light: #FAECE7;
+    --bg: #F8F8FA; --surface: #ffffff;
+    --border: rgba(0,0,0,0.1); --border-strong: rgba(0,0,0,0.18);
+    --text: #1a1a1f; --text-muted: #6b6b78;
+    --radius: 14px; --radius-sm: 8px;
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; display: flex; align-items: flex-start;
+    justify-content: center; padding: 2rem 1rem 4rem;
+  }
+  .container { width: 100%; max-width: 500px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  .header { text-align: center; margin-bottom: 2rem; }
+  .header .emoji { font-size: 48px; display: block; margin-bottom: 0.75rem; }
+  .header h1 { font-size: 24px; font-weight: 700; letter-spacing: -0.5px; margin-bottom: 0.4rem; }
+  .header p { font-size: 15px; color: var(--text-muted); line-height: 1.6; }
+  .card { background: var(--surface); border-radius: var(--radius); border: 1px solid var(--border); padding: 1.5rem; margin-bottom: 1rem; }
+  .name-wrap { display: flex; gap: 10px; margin-top: 1.25rem; }
+  .name-wrap input {
+    flex: 1; padding: 12px 16px; border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm); font-size: 15px;
+    background: var(--bg); color: var(--text); outline: none; transition: border-color 0.15s;
+  }
+  .name-wrap input:focus { border-color: var(--purple); }
+  .name-wrap input::placeholder { color: var(--text-muted); }
+  .btn { padding: 12px 22px; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; border: none; transition: opacity 0.15s, transform 0.1s; }
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-primary { background: var(--purple); color: #fff; }
+  .btn-primary:hover:not(:disabled) { opacity: 0.9; }
+  .btn-outline { background: transparent; border: 1px solid var(--border-strong); color: var(--text); }
+  .btn-outline:hover { background: var(--bg); }
+  .btn-block { display: block; width: 100%; text-align: center; margin-top: 0.75rem; }
+  .progress-wrap { margin-bottom: 1.5rem; }
+  .progress-meta { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+  .progress-bar { height: 5px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--purple); border-radius: 3px; transition: width 0.3s ease; }
+  .q-text { font-size: 18px; font-weight: 600; line-height: 1.5; margin-bottom: 1.5rem; letter-spacing: -0.2px; }
+  .answers { display: flex; flex-direction: column; gap: 10px; }
+  .ans-btn {
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+    padding: 14px 16px; text-align: left; cursor: pointer; font-size: 14px; color: var(--text);
+    display: flex; align-items: center; gap: 12px; transition: background 0.12s, border-color 0.12s; line-height: 1.4;
+  }
+  .ans-btn:hover { background: var(--purple-light); border-color: var(--purple); }
+  .ans-btn.selected { background: var(--purple-light); border: 2px solid var(--purple); color: var(--purple-dark); }
+  .ans-dot {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--bg);
+    border: 1px solid var(--border-strong); display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; flex-shrink: 0; color: var(--text-muted);
+  }
+  .ans-btn.selected .ans-dot { background: var(--purple); border-color: var(--purple); color: #fff; }
+  .q-nav { display: flex; justify-content: space-between; margin-top: 1.5rem; gap: 10px; }
+  .q-nav .btn-outline { visibility: hidden; }
+  .q-nav .btn-outline.visible { visibility: visible; }
+  .score-display { text-align: center; padding: 1rem 0 0.75rem; }
+  .score-big { font-size: 56px; font-weight: 800; color: var(--purple); letter-spacing: -2px; line-height: 1; }
+  .score-sub { font-size: 14px; color: var(--text-muted); margin-top: 4px; }
+  .result-badge { display: inline-block; font-size: 13px; font-weight: 600; padding: 5px 14px; border-radius: 99px; margin: 1rem auto; }
+  .result-label { font-size: 17px; font-weight: 700; margin-bottom: 0.75rem; }
+  .result-desc { font-size: 14px; color: var(--text-muted); line-height: 1.7; }
+  .divider { border: none; border-top: 1px solid var(--border); margin: 1.25rem 0; }
+  .lb-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.25rem; }
+  .lb-header h2 { font-size: 18px; font-weight: 700; }
+  .lb-count { font-size: 13px; color: var(--text-muted); }
+  .lb-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--border); }
+  .lb-row:last-child { border-bottom: none; }
+  .lb-row.you { background: var(--purple-light); margin: 0 -1.5rem; padding: 11px 1.5rem; }
+  .lb-rank { font-size: 16px; font-weight: 700; width: 30px; text-align: center; flex-shrink: 0; }
+  .lb-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--purple-light); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: var(--purple); flex-shrink: 0; }
+  .lb-info { flex: 1; min-width: 0; }
+  .lb-name { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lb-cat { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+  .lb-pts { font-size: 16px; font-weight: 700; color: var(--purple); flex-shrink: 0; }
+  .empty-state { text-align: center; padding: 2rem 0; color: var(--text-muted); font-size: 14px; }
+  .loading-state { text-align: center; padding: 2rem 0; color: var(--text-muted); font-size: 14px; }
+  .error-state { text-align: center; padding: 1rem; color: var(--coral); font-size: 14px; background: var(--coral-light); border-radius: var(--radius-sm); }
+  .footer { text-align: center; font-size: 12px; color: var(--text-muted); margin-top: 1.5rem; line-height: 1.6; }
+  .saving-indicator { font-size: 13px; color: var(--text-muted); text-align: center; margin-top: 0.75rem; }
+  @media (max-width: 480px) {
+    body { padding: 1.25rem 0.75rem 3rem; }
+    .score-big { font-size: 44px; }
+    .q-text { font-size: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- NAME SCREEN -->
+  <div id="name-screen" class="screen active">
+    <div class="header">
+      <span class="emoji">🧠</span>
+      <h1>Are You a Psychopath?</h1>
+      <p>Answer 11 questions honestly and see where you stand on the global leaderboard.</p>
+    </div>
+    <div class="card">
+      <div style="font-size:14px; font-weight:600; margin-bottom:0.4rem;">Your name</div>
+      <div style="font-size:13px; color:var(--text-muted); margin-bottom:0.25rem;">Shown on the shared leaderboard for everyone.</div>
+      <div class="name-wrap">
+        <input type="text" id="player-name" placeholder="Enter your name..." maxlength="20" autocomplete="off" />
+        <button class="btn btn-primary" onclick="startQuiz()">Start →</button>
+      </div>
+    </div>
+    <div class="card" style="cursor:pointer;" onclick="showLeaderboard()">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <span style="font-size:22px;">🏆</span>
+        <div>
+          <div style="font-size:14px; font-weight:600;">View leaderboard</div>
+          <div style="font-size:13px; color:var(--text-muted);">See how everyone has scored</div>
+        </div>
+        <span style="margin-left:auto; color:var(--text-muted);">→</span>
+      </div>
+    </div>
+    <div class="footer">Quiz based on «The Good Psychopath's Guide to Success»<br>by Dr. Kevin Dutton & Andy McNab · Published by Bantam Press</div>
+  </div>
+
+  <!-- QUIZ SCREEN -->
+  <div id="quiz-screen" class="screen">
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="q-num">Question 1 of 11</span>
+        <span id="q-pts">0 points so far</span>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="progress" style="width:9%"></div></div>
+    </div>
+    <div class="card">
+      <div class="q-text" id="q-text"></div>
+      <div class="answers" id="answers"></div>
+      <div class="q-nav">
+        <button class="btn btn-outline" id="btn-back" onclick="prevQ()">← Back</button>
+        <button class="btn btn-primary" id="btn-next" onclick="nextQ()" disabled>Next →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESULT SCREEN -->
+  <div id="result-screen" class="screen">
+    <div class="header" style="margin-bottom:1rem;">
+      <span class="emoji">✅</span>
+      <h1>Your Result</h1>
+    </div>
+    <div class="card">
+      <div class="score-display">
+        <div class="score-big" id="res-score"></div>
+        <div class="score-sub">out of 33 possible points</div>
+      </div>
+      <hr class="divider">
+      <div style="text-align:center;">
+        <div class="result-badge" id="res-badge"></div>
+        <div class="result-label" id="res-label"></div>
+      </div>
+      <div class="result-desc" id="res-desc"></div>
+    </div>
+    <div class="saving-indicator" id="saving-indicator">Saving your score...</div>
+    <button class="btn btn-primary btn-block" onclick="showLeaderboard()">🏆 View leaderboard</button>
+    <button class="btn btn-outline btn-block" onclick="playAgain()">Play again</button>
+  </div>
+
+  <!-- LEADERBOARD SCREEN -->
+  <div id="leaderboard-screen" class="screen">
+    <div class="header" style="margin-bottom:1rem;">
+      <span class="emoji">🏆</span>
+      <h1>Leaderboard</h1>
+      <p>All players from all devices</p>
+    </div>
+    <div class="card">
+      <div id="lb-content"><div class="loading-state">Loading...</div></div>
+    </div>
+    <button class="btn btn-outline btn-block" onclick="showNameScreen()">← Back</button>
+  </div>
+
+</div>
+
+<script>
+const SUPABASE_URL = "https://vikjoqrhluwvbnbmodje.supabase.co";
+const SUPABASE_KEY = "sb_publishable_CFlFN6d5EdjXF5NCTJ98RA_FMhYZB3z";
+
+const questions = [
+  "I rarely plan ahead: I'm a spur-of-the-moment kind of person.",
+  "Cheating on your partner is ok so long as you don't get caught.",
+  "If something better comes along it's ok to cancel a longstanding appointment.",
+  "Seeing an animal injured or in pain doesn't bother me in the slightest.",
+  "Driving fast cars, riding rollercoasters, and skydiving appeal to me.",
+  "It doesn't matter if I have to step on other people to get what I want.",
+  "I'm very persuasive. I have a talent for getting other people to do what I want.",
+  "I'd be good in a dangerous job because I can make my mind up pretty quickly.",
+  "I find it easy to keep myself together in situations when others are cracking under pressure.",
+  "If you're able to con someone, that's their problem. They deserve it.",
+  "Rules are meant to be broken."
+];
+
+const opts = [
+  { label: "Disagree strongly", pts: 0 },
+  { label: "Disagree", pts: 1 },
+  { label: "Agree", pts: 2 },
+  { label: "Agree strongly", pts: 3 }
+];
+
+const results = [
+  {
+    min: 0, max: 11,
+    badge: "0–11 points", badgeStyle: "background:#E1F5EE;color:#0F6E56;",
+    label: "Warm & empathetic",
+    desc: "You are warm and empathic with a heightened awareness of social responsibility and a strong sense of conscience. You like to carefully weigh up the pros and cons of a situation before you act and are generally averse to taking risks. You are very much a 'people person' and dislike conflict. 'Do unto others...' are your watchwords — though those at the higher end of this range might not always be as considerate, so stay vigilant to avoid being hurt unnecessarily."
+  },
+  {
+    min: 12, max: 23,
+    badge: "12–23 points", badgeStyle: "background:#FAEEDA;color:#854F0B;",
+    label: "Pragmatic & balanced",
+    desc: "Though your conscience is in the right place you also have a pragmatic streak and generally aren't afraid to do your own dirty work! You're no shrinking violet — but no daredevil either. You generally have little trouble seeing things from another person's perspective but, at the same time, are no pushover. 'Everything in moderation — including moderation' might sum up your approach to life."
+  },
+  {
+    min: 24, max: 33,
+    badge: "24–33 points", badgeStyle: "background:#FAECE7;color:#993C1D;",
+    label: "Bold & driven",
+    desc: "You can play hardball with the best of them! You know what you want and are not afraid to go for it — even if it means bending the rules occasionally and putting a few noses out of joint on the way. Nothing fazes you. You are decisive, self-confident and pretty much up for anything. You are a 'means-to-an-end' person. To help those around you keep their heads, you should learn some tricks to help you temper your self-satisfying tendencies."
+  }
+];
+
+let current = 0;
+let answers = new Array(questions.length).fill(null);
+let playerName = "";
+
+async function supabaseFetch(path, options = {}) {
+  const res = await fetch(SUPABASE_URL + "/rest/v1/" + path, {
+    ...options,
+    headers: {
+      "apikey": SUPABASE_KEY,
+      "Authorization": "Bearer " + SUPABASE_KEY,
+      "Content-Type": "application/json",
+      "Prefer": options.prefer || "",
+      ...(options.headers || {})
+    }
+  });
+  return res;
+}
+
+async function saveScore(name, score, label) {
+  try {
+    const res = await supabaseFetch("scores", {
+      method: "POST",
+      prefer: "return=minimal",
+      body: JSON.stringify({ name, score, label })
+    });
+    return res.ok;
+  } catch(e) { return false; }
+}
+
+async function fetchLeaderboard() {
+  try {
+    const res = await supabaseFetch("scores?select=name,score,label&order=score.desc&limit=100");
+    if (!res.ok) return null;
+    return await res.json();
+  } catch(e) { return null; }
+}
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+  window.scrollTo(0, 0);
+}
+
+function showNameScreen() { showScreen("name-screen"); }
+
+function startQuiz() {
+  const name = document.getElementById("player-name").value.trim();
+  if (!name) { document.getElementById("player-name").focus(); return; }
+  playerName = name;
+  answers = new Array(questions.length).fill(null);
+  current = 0;
+  showScreen("quiz-screen");
+  renderQ();
+}
+
+function renderQ() {
+  const pct = ((current + 1) / questions.length * 100).toFixed(0);
+  document.getElementById("progress").style.width = pct + "%";
+  document.getElementById("q-num").textContent = "Question " + (current + 1) + " of " + questions.length;
+  const pts = answers.reduce((s, a) => s + (a !== null ? opts[a].pts : 0), 0);
+  document.getElementById("q-pts").textContent = pts + " point" + (pts === 1 ? "" : "s") + " so far";
+  document.getElementById("q-text").textContent = questions[current];
+
+  const container = document.getElementById("answers");
+  container.innerHTML = "";
+  opts.forEach((opt, i) => {
+    const btn = document.createElement("button");
+    btn.className = "ans-btn" + (answers[current] === i ? " selected" : "");
+    btn.innerHTML = '<div class="ans-dot">' + opt.pts + '</div>' + opt.label;
+    btn.onclick = () => selectAnswer(i);
+    container.appendChild(btn);
+  });
+
+  const back = document.getElementById("btn-back");
+  back.className = "btn btn-outline" + (current > 0 ? " visible" : "");
+  const next = document.getElementById("btn-next");
+  next.disabled = answers[current] === null;
+  next.textContent = current === questions.length - 1 ? "See my result ✓" : "Next →";
+}
+
+function selectAnswer(i) {
+  answers[current] = i;
+  document.querySelectorAll(".ans-btn").forEach((btn, idx) => {
+    btn.className = "ans-btn" + (idx === i ? " selected" : "");
+  });
+  document.getElementById("btn-next").disabled = false;
+}
+
+function nextQ() {
+  if (answers[current] === null) return;
+  if (current < questions.length - 1) { current++; renderQ(); }
+  else showResult();
+}
+
+function prevQ() {
+  if (current > 0) { current--; renderQ(); }
+}
+
+async function showResult() {
+  const score = answers.reduce((s, a) => s + (a !== null ? opts[a].pts : 0), 0);
+  const res = results.find(r => score >= r.min && score <= r.max);
+
+  document.getElementById("res-score").textContent = score;
+  document.getElementById("res-badge").textContent = res.badge;
+  document.getElementById("res-badge").setAttribute("style", res.badgeStyle);
+  document.getElementById("res-label").textContent = res.label;
+  document.getElementById("res-desc").textContent = res.desc;
+
+  showScreen("result-screen");
+
+  const indicator = document.getElementById("saving-indicator");
+  indicator.textContent = "Saving your score...";
+  const ok = await saveScore(playerName, score, res.label);
+  indicator.textContent = ok ? "✓ Score saved to leaderboard!" : "Could not save score — check your connection.";
+}
+
+async function showLeaderboard() {
+  showScreen("leaderboard-screen");
+  const container = document.getElementById("lb-content");
+  container.innerHTML = '<div class="loading-state">Loading...</div>';
+
+  const data = await fetchLeaderboard();
+
+  if (!data) {
+    container.innerHTML = '<div class="error-state">Could not load leaderboard. Please check your connection.</div>';
+    return;
+  }
+
+  if (data.length === 0) {
+    container.innerHTML = '<div class="empty-state">No entries yet.<br>Be the first to play!</div>';
+    return;
+  }
+
+  const medals = ["🥇", "🥈", "🥉"];
+  let html = '<div class="lb-header"><h2>All players</h2><span class="lb-count">' + data.length + ' entr' + (data.length === 1 ? 'y' : 'ies') + '</span></div>';
+
+  data.forEach((entry, i) => {
+    const isYou = playerName && entry.name.toLowerCase() === playerName.toLowerCase();
+    const initials = entry.name.split(" ").map(w => w[0]).join("").toUpperCase().slice(0, 2);
+    const rank = i < 3 ? medals[i] : (i + 1) + ".";
+    html += '<div class="lb-row' + (isYou ? " you" : "") + '">' +
+      '<div class="lb-rank">' + rank + '</div>' +
+      '<div class="lb-avatar">' + initials + '</div>' +
+      '<div class="lb-info">' +
+        '<div class="lb-name">' + entry.name + (isYou ? ' <span style="font-size:11px;color:var(--purple);font-weight:600;">(you)</span>' : '') + '</div>' +
+        '<div class="lb-cat">' + entry.label + '</div>' +
+      '</div>' +
+      '<div class="lb-pts">' + entry.score + '</div>' +
+    '</div>';
+  });
+
+  container.innerHTML = html;
+}
+
+function playAgain() {
+  document.getElementById("player-name").value = "";
+  showScreen("name-screen");
+}
+
+document.getElementById("player-name").addEventListener("keydown", e => {
+  if (e.key === "Enter") startQuiz();
+});
+</script>
+</body>
+</html>
